@@ -1,0 +1,606 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calcul de perspective</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 650px;
+      min-height: 100vh;
+      margin: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 21px;
+      margin-bottom: 12px;
+    }
+
+    p {
+      line-height: 1.5;
+      color: #666;
+    }
+
+    .progress {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 30px;
+    }
+
+    .progress span {
+      height: 5px;
+      flex: 1;
+      border-radius: 5px;
+      background: #ddd;
+    }
+
+    .progress span.active {
+      background: #222;
+    }
+
+    .page {
+      display: none;
+      flex: 1;
+    }
+
+    .page.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      padding: 18px;
+      transition: background 0.15s;
+    }
+
+    .choice {
+      background: white;
+      border: 1px solid #ddd;
+      color: #222;
+      min-height: 110px;
+    }
+
+    .choice:hover {
+      background: #eaeaea;
+    }
+
+    .symbol {
+      display: block;
+      font-size: 34px;
+      margin-bottom: 12px;
+    }
+
+    .choice small {
+      display: block;
+      margin-top: 7px;
+      color: #777;
+    }
+
+    .plans {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .plan {
+      background: white;
+      border: 1px solid #ddd;
+      color: #222;
+      min-height: 95px;
+    }
+
+    .plan strong {
+      display: block;
+      font-size: 19px;
+      margin-bottom: 7px;
+    }
+
+    .plan small {
+      color: #777;
+    }
+
+    .input-group {
+      margin-top: 24px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 16px;
+      font-size: 18px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      background: white;
+      color: #222;
+    }
+
+    input:focus {
+      outline: 2px solid #777;
+      outline-offset: 2px;
+    }
+
+    .unit {
+      color: #777;
+      font-size: 14px;
+      margin-top: 7px;
+    }
+
+    .main-button {
+      width: 100%;
+      background: #222;
+      color: white;
+      margin-top: 24px;
+      font-weight: bold;
+    }
+
+    .main-button:hover {
+      background: #444;
+    }
+
+    .back-button {
+      width: 100%;
+      background: transparent;
+      color: #555;
+      border: 1px solid #ccc;
+      margin-top: 12px;
+    }
+
+    .back-button:hover {
+      background: #eee;
+    }
+
+    .result {
+      text-align: center;
+      margin: auto 0;
+      padding: 25px 0;
+    }
+
+    .result-label {
+      color: #777;
+      margin-bottom: 10px;
+    }
+
+    .result-number {
+      font-size: clamp(35px, 9vw, 55px);
+      font-weight: bold;
+      letter-spacing: -1px;
+      margin: 15px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .result-unit {
+      font-size: 20px;
+      font-weight: normal;
+    }
+
+    .result-info {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: left;
+      margin-top: 25px;
+    }
+
+    .result-info p {
+      margin: 7px 0;
+    }
+
+    .result-info strong {
+      color: #222;
+    }
+
+    .error {
+      color: #b00020;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    footer {
+      margin-top: 30px;
+      text-align: center;
+      color: #888;
+      font-size: 12px;
+    }
+
+    @media (max-width: 400px) {
+      .app {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .choice {
+        min-height: 95px;
+        padding: 12px;
+      }
+
+      .plans {
+        gap: 9px;
+      }
+
+      .plan {
+        padding: 13px 8px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+
+    <header>
+      <h1>Calcul de perspective</h1>
+      <p>Retrouve les mêmes dimensions apparentes sur deux plans.</p>
+    </header>
+
+    <div class="progress" id="progress">
+      <span class="active"></span>
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+
+    <!-- PAGE 1 : CHOIX DE LA FIGURE -->
+    <section class="page active" id="page1">
+      <h2>Quelle est ta figure ?</h2>
+      <p>Choisis la forme de ta figure de référence.</p>
+
+      <div class="choices">
+        <button class="choice" onclick="chooseShape('carre')">
+          <span class="symbol">□</span>
+          Carré
+        </button>
+
+        <button class="choice" onclick="chooseShape('rectangle')">
+          <span class="symbol">▭</span>
+          Rectangle
+        </button>
+      </div>
+    </section>
+
+    <!-- PAGE 2 : DISTANCE D'OBSERVATION -->
+    <section class="page" id="page2">
+      <h2>Distance d'observation</h2>
+      <p>
+        À quelle distance le spectateur se trouve-t-il
+        de ta figure de référence ?
+      </p>
+
+      <div class="choices">
+        <button class="choice" onclick="chooseDistance(50)">
+          50 cm
+        </button>
+
+        <button class="choice" onclick="chooseDistance(70)">
+          70 cm
+        </button>
+
+        <button class="choice" onclick="chooseDistance(80)">
+          80 cm
+        </button>
+
+        <button class="choice" onclick="chooseDistance(90)">
+          90 cm
+        </button>
+
+        <button class="choice" onclick="chooseDistance(100)">
+          100 cm
+        </button>
+      </div>
+
+      <button class="back-button" onclick="goBack()">
+        Annuler
+      </button>
+    </section>
+
+    <!-- PAGE 3 : CHOIX DU PLAN -->
+    <section class="page" id="page3">
+      <h2>Choix du deuxième plan</h2>
+      <p>
+        Sélectionne le plan sur lequel se trouvera
+        ta deuxième figure.
+      </p>
+
+      <div class="plans">
+        <button class="plan" onclick="choosePlan(2)">
+          <strong>Plan 2</strong>
+          <small>Écart de 2 cm</small>
+        </button>
+
+        <button class="plan" onclick="choosePlan(4)">
+          <strong>Plan 3</strong>
+          <small>Écart de 4 cm</small>
+        </button>
+
+        <button class="plan" onclick="choosePlan(6)">
+          <strong>Plan 4</strong>
+          <small>Écart de 6 cm</small>
+        </button>
+
+        <button class="plan" onclick="choosePlan(8)">
+          <strong>Plan 5</strong>
+          <small>Écart de 8 cm</small>
+        </button>
+
+        <button class="plan" onclick="choosePlan(10)">
+          <strong>Plan 6</strong>
+          <small>Écart de 10 cm</small>
+        </button>
+
+        <button class="plan" onclick="choosePlan(12)">
+          <strong>Plan 7</strong>
+          <small>Écart de 12 cm</small>
+        </button>
+      </div>
+
+      <button class="back-button" onclick="goBack()">
+        Annuler
+      </button>
+    </section>
+
+    <!-- PAGE 4 : DIMENSIONS DE LA FIGURE -->
+    <section class="page" id="page4">
+      <h2>Dimensions de référence</h2>
+      <p>
+        Inscris les dimensions de ta figure placée
+        sur le plan (0 ; 0 ; 0).
+      </p>
+
+      <div class="input-group">
+        <label for="width">Longueur du côté</label>
+        <input
+          type="number"
+          id="width"
+          min="0.01"
+          step="any"
+          placeholder="Exemple : 15"
+        >
+        <div class="unit">En centimètres (cm)</div>
+      </div>
+
+      <div class="input-group" id="heightGroup" hidden>
+        <label for="height">Longueur de l'autre côté</label>
+        <input
+          type="number"
+          id="height"
+          min="0.01"
+          step="any"
+          placeholder="Exemple : 10"
+        >
+        <div class="unit">En centimètres (cm)</div>
+      </div>
+
+      <p class="error" id="error" hidden></p>
+
+      <button class="main-button" onclick="calculate()">
+        Valider
+      </button>
+
+      <button class="back-button" onclick="goBack()">
+        Annuler
+      </button>
+    </section>
+
+    <!-- PAGE 5 : RÉSULTAT -->
+    <section class="page" id="page5">
+      <div class="result">
+        <h2>Dimensions de ta deuxième figure</h2>
+
+        <p class="result-label">
+          Pour conserver la même taille apparente :
+        </p>
+
+        <div id="resultWidth" class="result-number"></div>
+
+        <div id="resultHeight" class="result-number"></div>
+
+        <div class="result-unit">centimètres (cm)</div>
+
+        <div class="result-info">
+          <p>
+            <strong>Figure de référence :</strong>
+            <span id="referenceInfo"></span>
+          </p>
+
+          <p>
+            <strong>Distance d'observation :</strong>
+            <span id="distanceInfo"></span>
+          </p>
+
+          <p>
+            <strong>Écart entre les deux plans :</strong>
+            <span id="planInfo"></span>
+          </p>
+        </div>
+      </div>
+
+      <button class="main-button" onclick="restart()">
+        ↻ Recommencer
+      </button>
+
+      <button class="back-button" onclick="goBack()">
+        Annuler
+      </button>
+    </section>
+
+    <footer>
+      Calcul géométrique de perspective
+    </footer>
+
+  </main>
+
+  <script>
+    // Données du calcul
+    let shape = "";
+    let observationDistance = 0;
+    let planeDistance = 0;
+
+    // Afficher une page et actualiser la progression
+    function showPage(number) {
+      document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+      });
+
+      document.getElementById("page" + number)
+        .classList.add("active");
+
+      document.querySelectorAll("#progress span")
+        .forEach((bar, index) => {
+          bar.classList.toggle("active", index < number);
+        });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Choisir carré ou rectangle
+    function chooseShape(selectedShape) {
+      shape = selectedShape;
+
+      document.getElementById("heightGroup").hidden =
+        shape === "carre";
+
+      showPage(2);
+    }
+
+    // Choisir la distance d'observation
+    function chooseDistance(distance) {
+      observationDistance = distance;
+      showPage(3);
+    }
+
+    // Choisir le plan
+    function choosePlan(distance) {
+      planeDistance = distance;
+      showPage(4);
+    }
+
+    // Annuler : revenir à la page précédente
+    function goBack() {
+      const currentPage = document.querySelector(".page.active");
+      const currentNumber = Number(currentPage.id.replace("page", ""));
+
+      if (currentNumber > 1) {
+        showPage(currentNumber - 1);
+      }
+    }
+
+    // Calculer les dimensions de la deuxième figure
+    function calculate() {
+      const width = Number(document.getElementById("width").value);
+      const height = Number(document.getElementById("height").value);
+      const error = document.getElementById("error");
+
+      error.hidden = true;
+
+      // Vérifier les valeurs
+      if (!Number.isFinite(width) || width <= 0) {
+        error.textContent =
+          "Inscris une longueur valide, supérieure à zéro.";
+        error.hidden = false;
+        return;
+      }
+
+      if (shape === "rectangle" &&
+          (!Number.isFinite(height) || height <= 0)) {
+        error.textContent =
+          "Inscris une longueur valide pour le deuxième côté.";
+        error.hidden = false;
+        return;
+      }
+
+      // Facteur de réduction ou d'agrandissement en perspective
+      const factor =
+        (observationDistance + planeDistance) /
+        observationDistance;
+
+      const resultWidth = width * factor;
+      const resultHeight = height * factor;
+
+      // Afficher les résultats
+      document.getElementById("resultWidth").textContent =
+        formatNumber(resultWidth) + " cm";
+
+      document.getElementById("resultHeight").textContent =
+        shape === "rectangle"
+          ? formatNumber(resultHeight) + " cm"
+          : "";
+
+      document.getElementById("referenceInfo").textContent =
+        shape === "carre"
+          ? formatNumber(width) + " × " + formatNumber(width) + " cm"
+          : formatNumber(width) + " × " + formatNumber(height) + " cm";
+
+      document.getElementById("distanceInfo").textContent =
+        observationDistance + " cm";
+
+      document.getElementById("planInfo").textContent =
+        planeDistance + " cm";
+
+      showPage(5);
+    }
+
+    // Éviter les résultats avec trop de décimales
+    function formatNumber(number) {
+      return Number(number.toFixed(4))
+        .toLocaleString("fr-FR");
+    }
+
+    // Recommencer depuis la saisie des dimensions
+    function restart() {
+      document.getElementById("width").value = "";
+      document.getElementById("height").value = "";
+
+      showPage(4);
+    }
+  </script>
+</body>
+</html>
